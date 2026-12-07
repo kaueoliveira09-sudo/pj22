@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batalha Naval</title><style>
+:root{--bg:#111;--card:#1c1c1c;--acc:#0cf;--txt:#eee;--mudo:#999;--borda:#0cf;--ok:#3f8;--ruim:#f46;--fonte:"Segoe UI",Arial,sans-serif;--raio:12px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--fonte);min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid var(--borda)}
+h1{margin:0;font-size:1.25rem;color:var(--acc)}main{max-width:760px;margin:22px auto;padding:0 14px}
+.card{background:var(--card);border:2px solid var(--borda);border-radius:var(--raio);padding:20px;margin-bottom:14px}
+.oculto{display:none!important}
+input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:2px solid #555;background:#0006;color:var(--txt);font-size:1rem;font-family:inherit}
+button{background:var(--acc);border:0;color:#000;font-weight:700;padding:11px 20px;border-radius:8px;cursor:pointer;font-size:1rem;font-family:inherit}
+button:hover{filter:brightness(1.15)}header button{padding:8px 14px;font-size:.85rem}
+.mudo{color:var(--mudo);font-size:.92rem}.erro{color:var(--ruim)}.destaque{color:var(--acc);font-size:1.1rem;min-height:1.4em}
+.lista{padding-left:20px}.lista li{padding:3px 0}.linha{display:flex;gap:10px}.linha>*{flex:1}
+.overlay{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay .card{max-width:540px;max-height:90vh;overflow:auto;margin:0}
+button.sec{background:#666;color:#fff}.linha h3{margin:4px 0}
+
+:root{--bg:#02140a;--card:#04240f;--acc:#39ff6a;--txt:#c9ffd9;--mudo:#6fae85;--borda:#1f8f4a;--fonte:"Courier New",monospace;--raio:4px}
+body{background:radial-gradient(circle at 50% 40%,#063b1d,#02140a 70%)}h1,h2,h3{color:#39ff6a;text-shadow:0 0 8px #39ff6a99}
+button{color:#012}.tabuleiros{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grade{display:grid;gap:2px;background:#0a3a1c;padding:2px}
+.cel{aspect-ratio:1;background:#021f0e;display:flex;align-items:center;justify-content:center;font-size:.8rem;border:1px solid #0d4a24}
+.cel.navio{background:#2a7a45}.cel.agua{color:#6fae85}.cel.acerto{background:#b3261e;color:#fff}.cel.afundado{background:#6b0f0a;color:#ffb3ad}
+.cel.livre{cursor:crosshair}.cel.livre:hover{background:#0f7a39;box-shadow:0 0 8px #39ff6a}#faixa{font-weight:700;text-align:center}
+@media(max-width:620px){.tabuleiros{grid-template-columns:1fr}}</style></head><body>
+<header><h1>⚓ Batalha Naval</h1><button id="btnAjuda">? Ajuda (F1)</button></header>
+<main>
+<section id="login" class="tela card"><h2>Login dos jogadores</h2>
+<p class="mudo">Jogo para 2 jogadores no mesmo aparelho, sem internet. Use um usuário novo para criar a conta ou um existente com a mesma senha. Os dados ficam só neste navegador.</p>
+<div class="linha"><div><h3>Jogador 1</h3><input id="u1" placeholder="Usuário" maxlength="16"><input id="s1" type="password" placeholder="Senha"></div>
+<div><h3>Jogador 2</h3><input id="u2" placeholder="Usuário" maxlength="16"><input id="s2" type="password" placeholder="Senha"></div></div>
+<button id="btnLogin">Entrar</button><p id="erroLogin" class="erro"></p></section>
+<section id="lobby" class="tela card oculto"><h2 id="dupla"></h2><p class="mudo">Objetivo: afunde toda a frota do adversário em cada uma das 3 fases.</p>
+<button id="btnJogar">Iniciar partida</button> <button id="btnTrocar" class="sec">Trocar jogadores</button>
+<h3>🏆 Ranking (neste aparelho)</h3><ol id="ranking" class="lista"></ol></section>
+<section id="nivel" class="tela card oculto"><h2 id="nivelTit"></h2><p id="nivelTxt" class="destaque"></p><button id="btnNivel">Começar</button></section>
+<section id="jogo" class="tela oculto"><div id="faixa" class="card"></div><div class="tabuleiros">
+<div class="card"><h3>Sua frota</h3><div id="gMeu" class="grade"></div></div><div class="card"><h3>Radar inimigo</h3><div id="gIni" class="grade"></div></div></div>
+<p id="msg" class="destaque"></p></section>
+<section id="fimNivel" class="tela card oculto"><h2 id="fimNivelTit"></h2><ul id="fimNivelLista" class="lista"></ul><button id="btnProx">Próxima fase</button></section><section id="cortina" class="tela card oculto"><h2>🔒 Troca de jogador</h2><p id="cortinaTxt" class="destaque"></p><button id="btnPronto">Estou pronto</button></section>
+<section id="final" class="tela card oculto"><h2>🏁 Resultado final</h2><p id="finalMsg" class="destaque"></p><ol id="rankFinal" class="lista"></ol>
+<button id="btnDeNovo">Jogar de novo</button> <button id="btnMenu" class="sec">Voltar ao menu</button></section>
+</main>
+<div id="ajuda" class="overlay oculto"><div class="card"><h2>Como jogar</h2><ul><li><b>Objetivo:</b> afundar todos os navios do rival antes que ele afunde os seus, em 3 fases.</li>
+<li><b>Mesmo aparelho:</b> a cada troca de vez aparece uma tela de troca. Passe o aparelho, e só clique em "Estou pronto" quando o outro jogador não estiver olhando para a tela do rival.</li>
+<li><b>Fases:</b> tabuleiro 6x6, depois 8x8 e 10x10, com mais navios. A frota é posicionada automaticamente.</li>
+<li><b>Turnos:</b> clique em uma casa do radar. Acertou, atira de novo. Errou, passa a vez.</li>
+<li><b>Pontos:</b> vencer a fase rende 100 x número da fase mais 25 por navio que sobrou. Quem perde ganha 20 x fase por navio que afundou.</li>
+<li><b>Campeão:</b> quem vencer mais fases (desempate por pontos).</li></ul><p class="mudo">F1 abre e fecha esta ajuda em qualquer tela.</p><button id="btnFechar">Entendi</button></div></div>
+<script>
+const GAME='naval_off';
+
+const $=s=>document.querySelector(s);
+const mem={};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
+const J=(k,d)=>{try{return JSON.parse(LS.get(k))||d}catch(e){return d}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let users=J(GAME+'_u',{}),rank=J(GAME+'_r',{}),nomes=['',''],NE=['',''];
+const tela=id=>{document.querySelectorAll('.tela').forEach(t=>t.classList.add('oculto'));$('#'+id).classList.remove('oculto')};
+const abrirAjuda=()=>$('#ajuda').classList.remove('oculto');
+const fecharAjuda=()=>{$('#ajuda').classList.add('oculto');LS.set(GAME+'_tut','1')};
+const altAjuda=()=>$('#ajuda').classList.contains('oculto')?abrirAjuda():fecharAjuda();
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+const rnd=n=>Math.floor(Math.random()*n);
+function mostrarRanking(){const r=Object.entries(rank).sort((a,b)=>b[1]-a[1]).slice(0,10);$('#ranking').innerHTML=r.length?r.map(x=>`<li>${esc(x[0])}: ${x[1]} pts</li>`).join(''):'<li class="mudo">Ninguém pontuou ainda.</li>'}
+function login(){
+ const n=[$('#u1').value.trim(),$('#u2').value.trim()],s=[$('#s1').value,$('#s2').value],e=$('#erroLogin');
+ for(let i=0;i<2;i++)if(n[i].length<3||n[i].length>16||s[i].length<3){e.textContent=`Jogador ${i+1}: usuário de 3 a 16 caracteres e senha com 3 ou mais.`;return}
+ if(n[0].toLowerCase()===n[1].toLowerCase()){e.textContent='Os dois jogadores precisam ter usuários diferentes.';return}
+ for(let i=0;i<2;i++)if(users[n[i]]&&users[n[i]]!==hash(s[i])){e.textContent=`Jogador ${i+1}: senha incorreta para este usuário.`;return}
+ n.forEach((x,i)=>{if(!users[x])users[x]=hash(s[i])});LS.set(GAME+'_u',JSON.stringify(users));
+ nomes=n;NE=n.map(esc);e.textContent='';$('#dupla').innerHTML=`${NE[0]} (Jogador 1) x ${NE[1]} (Jogador 2)`;
+ mostrarRanking();tela('lobby');if(!LS.get(GAME+'_tut'))abrirAjuda();
+}
+function finalizar(ranking,msg){
+ ranking.forEach(j=>{rank[j.nome]=(rank[j.nome]||0)+j.pontos});LS.set(GAME+'_r',JSON.stringify(rank));
+ $('#finalMsg').textContent=msg||'';$('#rankFinal').innerHTML=ranking.map((j,i)=>`<li>${['🥇','🥈'][i]||''} ${esc(j.nome)}: ${j.pontos} pts</li>`).join('');mostrarRanking();tela('final');
+}
+$('#btnAjuda').onclick=altAjuda;$('#btnFechar').onclick=fecharAjuda;$('#btnLogin').onclick=login;
+$('#btnJogar').onclick=()=>iniciarJogo();$('#btnDeNovo').onclick=()=>iniciarJogo();
+$('#btnTrocar').onclick=()=>tela('login');$('#btnMenu').onclick=()=>{mostrarRanking();tela('lobby')};
+document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();altAjuda()}if(e.key==='Enter'&&!$('#login').classList.contains('oculto'))login()});
+
+
+const NIVEIS=[[6,[3,2,2]],[8,[4,3,3,2]],[10,[5,4,3,3,2]]];
+let S={};
+function posicionar(tam,frota){const oc=new Set(),navios=[];
+ for(const t of frota){for(;;){let cel;
+  if(Math.random()<.5){const l=rnd(tam),c=rnd(tam-t+1);cel=[...Array(t)].map((_,i)=>[l,c+i])}
+  else{const l=rnd(tam-t+1),c=rnd(tam);cel=[...Array(t)].map((_,i)=>[l+i,c])}
+  if(!cel.some(x=>oc.has(x+''))){cel.forEach(x=>oc.add(x+''));navios.push(cel);break}}}
+ return navios}
+const afund=(i,nav)=>nav.every(x=>S.tab[i].t[x+'']);
+const vivos=i=>S.tab[i].n.filter(nav=>!afund(i,nav)).length;
+function iniciarJogo(){S={nivel:0,vit:[0,0],pts:[0,0]};novoNivel()}
+function novoNivel(){const [tam,frota]=NIVEIS[S.nivel];S.tab=[0,1].map(()=>({n:posicionar(tam,frota),t:{}}));S.turno=S.nivel%2;S.trava=true;
+ $('#nivelTit').textContent=`Fase ${S.nivel+1} de 3`;$('#nivelTxt').textContent=`Tabuleiro ${tam}x${tam}. Frota (tamanhos): ${frota.join(', ')}. Objetivo: afundar toda a frota inimiga.`;tela('nivel')}
+function cortina(){S.trava=true;$('#cortinaTxt').innerHTML=`Vez de <b>${NE[S.turno]}</b>.<br>Passe o aparelho. Quando estiver pronto, clique abaixo.`;tela('cortina')}
+$('#btnNivel').onclick=cortina;
+$('#btnPronto').onclick=()=>{S.trava=false;$('#msg').textContent='';desenhar();tela('jogo')};
+const nova=(cls,tx,fn)=>{const d=document.createElement('div');d.className='cel '+cls;d.textContent=tx||'';if(fn)d.onclick=fn;return d};
+function desenhar(){
+ const i=S.turno,o=1-i,tam=NIVEIS[S.nivel][0],gm=$('#gMeu'),gi=$('#gIni');[gm,gi].forEach(g=>{g.style.gridTemplateColumns=`repeat(${tam},1fr)`;g.innerHTML=''});
+ const nv=new Set(S.tab[i].n.flat().map(c=>c+'')),af=new Set(S.tab[o].n.filter(nav=>afund(o,nav)).flat().map(c=>c+''));
+ for(let l=0;l<tam;l++)for(let c=0;c<tam;c++){const k=l+','+c,tm=S.tab[i].t[k],ti=S.tab[o].t[k];let cls=nv.has(k)?'navio':'',tx='';
+  if(tm!==undefined){cls+=tm?' acerto':' agua';tx=tm?'X':'•'}gm.appendChild(nova(cls,tx));
+  if(ti!==undefined)gi.appendChild(nova(ti?(af.has(k)?'afundado':'acerto'):'agua',ti?'X':'•'));
+  else gi.appendChild(nova('livre','',()=>atirar(l,c)))}
+ $('#faixa').innerHTML=`🎯 Vez de ${NE[i]} &nbsp;|&nbsp; Seus navios: ${vivos(i)} &nbsp; Navios inimigos: ${vivos(o)}`}
+function atirar(l,c){
+ if(S.trava)return;const i=S.turno,o=1-i,k=l+','+c;if(S.tab[o].t[k]!==undefined)return;
+ const antes=vivos(o),hit=S.tab[o].n.some(nav=>nav.some(x=>x[0]===l&&x[1]===c));S.tab[o].t[k]=hit;const afundou=vivos(o)<antes;
+ $('#msg').textContent=nomes[i]+' '+(hit?(afundou?'afundou um navio!':'acertou um navio!'):'atirou na água.');desenhar();
+ if(vivos(o)===0){S.trava=true;fimNivel(i,o);return}
+ if(!hit){S.trava=true;setTimeout(()=>{S.turno=o;cortina()},1500)}}
+function fimNivel(v,p){const mult=S.nivel+1,frota=NIVEIS[S.nivel][1];S.vit[v]++;S.pts[v]+=100*mult+25*vivos(v);S.pts[p]+=20*mult*(frota.length-vivos(v));
+ $('#fimNivelTit').textContent=`🏆 ${nomes[v]} venceu a fase ${mult}!`;
+ $('#fimNivelLista').innerHTML=NE.map((n,i)=>`<li>${n}: ${S.pts[i]} pts, ${S.vit[i]} fase(s) vencida(s)</li>`).join('');
+ $('#btnProx').textContent=S.nivel<2?'Próxima fase':'Ver resultado final';setTimeout(()=>tela('fimNivel'),1200)}
+$('#btnProx').onclick=()=>{if(S.nivel<2){S.nivel++;novoNivel()}else{const o=[0,1].sort((a,b)=>S.vit[b]-S.vit[a]||S.pts[b]-S.pts[a]);
+ finalizar(o.map(i=>({nome:nomes[i],pontos:S.pts[i]})),`Campeão: ${nomes[o[0]]} (${S.vit[o[0]]} fases vencidas)`)}};
+
+</script></body></html>
